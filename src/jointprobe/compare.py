@@ -145,7 +145,9 @@ def _bind(ref, cand, wiring):
 
 
 def _frame(ref, cand, rhome, chome, b, delta):
-    q = b.start + delta
+    # The delta was validated against the same bounds used in the search.
+    # Reconstructing the endpoint may round one representable value past it.
+    q = max(b.low, min(b.high, b.start + delta))
     target = b.mapped(q)
     x = ref.pose({**rhome, b.ref.name: q})
     y = cand.pose({**chome, b.actual.name: target})
@@ -219,10 +221,7 @@ def compare(
             motions = [move[1]]
         best = None
         for d in motions:
-            if not b.low <= b.start + d <= b.high and (
-                move is not None
-                or abs(np.clip(b.start + d, b.low, b.high) - (b.start + d)) > 1e-12
-            ):
+            if not b.low - b.start <= d <= b.high - b.start:
                 raise ValueError(
                     f"Move for {name} is outside the shared range [{b.low}, {b.high}]"
                 )

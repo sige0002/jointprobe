@@ -268,3 +268,26 @@ def test_layout_cli_and_duplicate_json_keys(robot, tmp_path):
     assert main(args) == 0
     out.write_text('{"names":["turn","push"],"names":["turn"]}')
     assert main(args) == 2
+
+
+def test_null_wiring_cannot_disable_check(robot, tmp_path, capsys):
+    u, m = robot
+    path = tmp_path / "layout.json"
+    path.write_text("null")
+    args = ["compare", str(u), str(m), "--base", "base", "--tip", "tip", "--wiring", str(path)]
+    assert main(args) == 2
+    assert "--wiring" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("lo,hi", [("0.03", "0.29"), ("-0.29", "-0.03")])
+def test_replay_exact_range_endpoint_in_delta_coordinates(robot, lo, hi):
+    u, _m = robot
+    u.write_text(URDF.replace('lower="-1" upper="1"', f'lower="{lo}" upper="{hi}"'))
+    found = run(robot)["probes"]
+    case = next(x for x in found if x["joint"] == "turn")
+    delta = case["delta"]
+    assert abs(delta) == 0.26
+    assert run(robot, move=("turn", delta))["probes"][0] == case
+    assert float(lo) <= case["frames"][-1]["q_ref"] <= float(hi)
+    with pytest.raises(ValueError, match="outside"):
+        run(robot, move=("turn", math.nextafter(delta, math.copysign(math.inf, delta))))

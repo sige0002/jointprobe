@@ -139,6 +139,8 @@ def main(argv=None):
         html, machine = args.pop("html"), args.pop("json")
         if args["wiring"] is not None:
             args["wiring"] = _json(args["wiring"])
+            if not isinstance(args["wiring"], dict):
+                raise ValueError("--wiring needs a JSON object with an explicit joint order")
         result = compare(**args)
         if html:
             _write(html, render(result))

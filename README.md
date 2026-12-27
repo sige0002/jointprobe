@@ -89,6 +89,10 @@ The HTML contains joint names, filenames, any supplied wiring and sampled positi
 
 ## What passing means
 
+If you give `--wiring`, the file must contain a JSON object. A null mapping fails with status 2. Omitting the option checks kinematics without testing your external layout. A displacement reported at the edge of a shared joint interval can be replayed with `--move` using the printed JSON value. The checker validates the signed displacement before reconstructing the endpoint to avoid a one-ULP rounding excursion.
+
+A one-joint pass can hide a combined error. For example, two 50 mm slides tilted 0.015 rad in the same direction each contribute about 0.75 mm. Each can pass a 1 mm test separately while their combined error reaches 1.5 mm.
+
 - Pick equivalent frames deliberately. Use `--candidate-base` and `--candidate-tip` for different body names. Each tip is expressed in its own named base. A mounting discrepancy above the base is invisible.
 - The reference posture clamps zero into each joint's shared interval after accounting for sign and offset. MuJoCo starts all other positions at `qpos0`. A nonzero MJCF `ref` may require an explicit offset.
 - By default, search both feasible directions, up to 0.5 rad per hinge or 0.05 m per slide. Each direction has 41 samples including the start. Change `--angle`, `--distance` or `--steps` to adjust coverage. A prescribed `--move` is a signed displacement from that posture.
