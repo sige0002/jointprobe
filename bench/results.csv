@@ -1,0 +1,16 @@
+case,mode,tip,tested,passed,map_errors,home_mm,reference_joint,candidate_joint,delta,unit,mm,deg
+H2 · left wrist before PR 136,both directions within limits,left_wrist_yaw_link,10,False,0,0.000028,left_wrist_pitch_joint,left_wrist_pitch_joint,0.50000,rad,20.299614,0.000000
+H2 · left wrist with proposed change,prescribed,left_wrist_yaw_link,1,True,0,0.000028,left_wrist_pitch_joint,left_wrist_pitch_joint,0.50000,rad,0.000028,0.000000
+H2 · left full path retest,both directions within limits,left_wrist_yaw_link,10,True,0,0.000028,left_shoulder_pitch_joint,left_shoulder_pitch_joint,0.50000,rad,0.000054,0.000011
+H2 · right wrist before PR 136,both directions within limits,right_wrist_yaw_link,10,False,0,0.000028,right_wrist_pitch_joint,right_wrist_pitch_joint,0.50000,rad,20.299614,0.000000
+H2 · right wrist with proposed change,prescribed,right_wrist_yaw_link,1,True,0,0.000028,right_wrist_pitch_joint,right_wrist_pitch_joint,0.50000,rad,0.000028,0.000000
+H2 · right full path retest,both directions within limits,right_wrist_yaw_link,10,True,0,0.000028,right_shoulder_pitch_joint,right_shoulder_pitch_joint,0.50000,rad,0.000054,0.000011
+OpenArm · injected slot error,both directions within limits,openarm_right_ee_base_link,7,False,7,0.000000,openarm_right_joint2,openarm_right_joint1,0.50000,rad,295.612403,40.300903
+OpenArm · corrected slots,prescribed,openarm_right_ee_base_link,1,True,0,0.000000,openarm_right_joint2,openarm_right_joint2,0.50000,rad,0.000000,0.000000
+OpenArm · left path retest,both directions within limits,openarm_left_ee_base_link,7,True,0,0.000000,openarm_left_joint4,openarm_left_joint4,0.46250,rad,0.000000,0.000000
+OpenArm · right path retest,both directions within limits,openarm_right_ee_base_link,7,True,0,0.000000,openarm_right_joint4,openarm_right_joint4,0.46250,rad,0.000000,0.000000
+OpenArm · injected dense order,both directions within limits,openarm_right_ee_base_link,7,False,7,0.000000,openarm_right_joint6,openarm_right_joint4,0.50000,rad,106.878510,57.295780
+G1 · base URDF × v1.0 MJCF,prescribed,left_shoulder_pitch_link,1,False,0,0.000000,waist_pitch_joint,waist_pitch_joint,0.50000,rad,4.948079,0.000054
+G1 · base URDF × base MJCF,prescribed,left_shoulder_pitch_link,1,True,0,0.000000,waist_pitch_joint,waist_pitch_joint,0.50000,rad,0.000000,0.000054
+G1 · v1.0 URDF × v1.0 MJCF,prescribed,left_shoulder_pitch_link,1,True,0,0.000000,waist_pitch_joint,waist_pitch_joint,0.50000,rad,0.000000,0.000054
+G1 · v1.0 URDF × base MJCF,prescribed,left_shoulder_pitch_link,1,False,0,0.000000,waist_pitch_joint,waist_pitch_joint,0.50000,rad,4.948079,0.000054

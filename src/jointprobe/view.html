@@ -1,0 +1,1291 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>JointProbe — motion comparison</title>
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+      :root {
+        color-scheme: light;
+        --ink: #182824;
+        --muted: #66756f;
+        --line: #dce4de;
+        --paper: #f4f6f2;
+        --panel: #fff;
+        --ref: #24766b;
+        --cand: #df7456;
+        --accent: #214d43;
+        --soft: #e8f0ea;
+        --shadow: 0 10px 35px #20382b0a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          14px/1.45 ui-sans-serif,
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+      }
+      button,
+      select {
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible,
+      canvas:focus-visible {
+        outline: 3px solid #9bc8b8;
+        outline-offset: 3px;
+      }
+      .shell {
+        max-width: 1600px;
+        margin: auto;
+        padding: 26px 34px 42px;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 25px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+      }
+      .mark {
+        width: 34px;
+        height: 34px;
+        background: var(--accent);
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        color: white;
+        font-weight: 700;
+        font-size: 17px;
+      }
+      .brand strong {
+        font-size: 17px;
+        letter-spacing: -0.04em;
+      }
+      .brand small {
+        display: block;
+        color: var(--muted);
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      .offline {
+        font-size: 12px;
+        color: #60716a;
+        display: flex;
+        gap: 7px;
+        align-items: center;
+      }
+      .offline:before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #58a985;
+      }
+      .intro {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 24px;
+        margin-bottom: 22px;
+      }
+      .eyebrow {
+        color: #5f776c;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        font-weight: 700;
+        font-size: 10px;
+        margin-bottom: 6px;
+      }
+      h1 {
+        font-size: clamp(25px, 3vw, 36px);
+        line-height: 1.1;
+        letter-spacing: -0.045em;
+        margin: 0 0 7px;
+        font-weight: 650;
+      }
+      .intro p {
+        color: var(--muted);
+        margin: 0;
+        max-width: 680px;
+      }
+      .case-box {
+        min-width: 230px;
+      }
+      .field-label {
+        display: block;
+        font-size: 11px;
+        font-weight: 700;
+        color: #6a7972;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin-bottom: 7px;
+      }
+      select {
+        width: 100%;
+        border: 1px solid #ccd8cf;
+        background: white;
+        border-radius: 9px;
+        padding: 10px 32px 10px 12px;
+        min-height: 42px;
+      }
+      .case-description {
+        color: #6a7972;
+        font-size: 12px;
+        margin: 0 0 16px;
+        min-height: 1em;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 270px minmax(0, 1fr);
+        gap: 16px;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+      }
+      .sidebar {
+        min-width: 0;
+        padding: 18px 12px;
+        align-self: start;
+      }
+      .side-head {
+        padding: 0 7px 13px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .side-head h2,
+      .panel-title {
+        font-size: 13px;
+        margin: 0;
+        font-weight: 700;
+      }
+      .count {
+        font-size: 11px;
+        color: #78877f;
+      }
+      .side-note {
+        padding: 0 7px 11px;
+        color: #7a8880;
+        font-size: 11px;
+      }
+      .probes {
+        display: grid;
+        gap: 5px;
+        max-height: 720px;
+        overflow: auto;
+      }
+      .probe {
+        border: 1px solid transparent;
+        background: transparent;
+        text-align: left;
+        border-radius: 9px;
+        width: 100%;
+        padding: 10px 9px;
+      }
+      .probe:hover {
+        background: #f4f7f3;
+      }
+      .probe.active {
+        background: #edf4ee;
+        border-color: #c9ddd0;
+      }
+      .probe-name {
+        font-size: 12px;
+        font-weight: 650;
+        overflow-wrap: anywhere;
+        display: block;
+      }
+      .probe-meta {
+        color: #77877e;
+        font-size: 11px;
+        margin-top: 4px;
+        display: flex;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .probe-meta b {
+        font-weight: 650;
+        color: #49635a;
+        white-space: nowrap;
+      }
+      .content {
+        min-width: 0;
+        display: grid;
+        gap: 16px;
+      }
+      .hero {
+        overflow: hidden;
+      }
+      .hero-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 20px;
+        align-items: start;
+        padding: 19px 21px 14px;
+      }
+      .hero-head h2 {
+        font-size: 19px;
+        letter-spacing: -0.03em;
+        margin: 0 0 4px;
+        overflow-wrap: anywhere;
+      }
+      .route {
+        color: var(--muted);
+        font-size: 12px;
+        overflow-wrap: anywhere;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        color: #596d63;
+        font-size: 11px;
+        white-space: nowrap;
+      }
+      .legend span:before {
+        content: "";
+        display: inline-block;
+        width: 13px;
+        height: 3px;
+        vertical-align: middle;
+        margin-right: 6px;
+        border-radius: 3px;
+        background: var(--ref);
+      }
+      .legend .candidate:before {
+        background: var(--cand);
+      }
+      .scene {
+        position: relative;
+        height: 380px;
+        background: #f7f9f5;
+        border-top: 1px solid #edf1eb;
+        border-bottom: 1px solid #edf1eb;
+        overflow: hidden;
+      }
+      .scene canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        cursor: grab;
+      }
+      .scene canvas:active {
+        cursor: grabbing;
+      }
+      .scene-hint {
+        position: absolute;
+        left: 16px;
+        bottom: 13px;
+        color: #71837a;
+        font-size: 11px;
+        pointer-events: none;
+      }
+      .reset {
+        position: absolute;
+        right: 14px;
+        top: 14px;
+        border: 1px solid #d8e2d9;
+        border-radius: 7px;
+        background: #fffffff0;
+        padding: 6px 10px;
+        font-size: 11px;
+      }
+      .zoom-badge {
+        position: absolute;
+        left: 16px;
+        top: 14px;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #75867b;
+        pointer-events: none;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0;
+        padding: 17px 21px;
+      }
+      .metric {
+        padding: 0 16px;
+        border-left: 1px solid #e7ece7;
+      }
+      .metric:first-child {
+        padding-left: 0;
+        border-left: 0;
+      }
+      .metric-label {
+        font-size: 11px;
+        color: #75867c;
+        margin-bottom: 4px;
+      }
+      .metric-value {
+        font-size: clamp(18px, 2.1vw, 25px);
+        font-weight: 650;
+        letter-spacing: -0.04em;
+        font-variant-numeric: tabular-nums;
+      }
+      .metric-value small {
+        font-size: 12px;
+        color: #728078;
+        font-weight: 500;
+        letter-spacing: 0;
+      }
+      .metric-sub {
+        font-size: 11px;
+        color: #849189;
+        margin-top: 2px;
+      }
+      .bottom {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 280px;
+        gap: 16px;
+      }
+      .chart-card,
+      .detail {
+        padding: 18px 20px;
+      }
+      .chart-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .chart-head p {
+        margin: 0;
+        color: #839188;
+        font-size: 11px;
+      }
+      .chart-wrap {
+        height: 132px;
+        margin-top: 8px;
+      }
+      .chart-wrap canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        cursor: crosshair;
+        touch-action: none;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 8px;
+      }
+      .play {
+        border: 1px solid #cddbd0;
+        background: #f7faf7;
+        border-radius: 8px;
+        padding: 7px 11px;
+        min-width: 68px;
+        font-size: 12px;
+        font-weight: 650;
+      }
+      .controls input {
+        flex: 1;
+        min-width: 0;
+        accent-color: var(--accent);
+      }
+      .step {
+        font-size: 11px;
+        color: #77877e;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      .detail h3 {
+        margin: 0 0 12px;
+        font-size: 13px;
+      }
+      .detail p {
+        color: #708078;
+        font-size: 12px;
+        margin: 0 0 12px;
+      }
+      .setting {
+        border: 1px solid #e4ebe4;
+        background: #f8faf7;
+        border-radius: 8px;
+        padding: 10px;
+        font:
+          11px/1.6 ui-monospace,
+          SFMono-Regular,
+          Consolas,
+          monospace;
+        overflow-wrap: anywhere;
+        color: #365348;
+      }
+      .setting span {
+        display: block;
+      }
+      .detail .foot {
+        font-size: 11px;
+        color: #89968d;
+        margin: 11px 0 0;
+      }
+      .empty {
+        padding: 70px;
+        text-align: center;
+        color: var(--muted);
+      }
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .sidebar {
+          padding: 15px;
+        }
+        .probes {
+          display: flex;
+          overflow: auto;
+          max-height: none;
+        }
+        .probe {
+          min-width: 190px;
+          width: 190px;
+        }
+        .side-note {
+          display: none;
+        }
+        .bottom {
+          grid-template-columns: 1fr 240px;
+        }
+      }
+      @media (max-width: 600px) {
+        .shell {
+          padding: 18px 14px 28px;
+        }
+        .top {
+          margin-bottom: 22px;
+        }
+        .offline {
+          font-size: 10px;
+        }
+        .intro {
+          display: block;
+        }
+        .case-box {
+          margin-top: 17px;
+        }
+        .hero-head {
+          display: block;
+        }
+        .legend {
+          margin-top: 12px;
+        }
+        .scene {
+          height: 320px;
+        }
+        .metrics {
+          padding: 15px 14px;
+        }
+        .metric {
+          padding: 0 9px;
+        }
+        .metric-label {
+          font-size: 10px;
+        }
+        .metric-value {
+          font-size: 19px;
+        }
+        .bottom {
+          grid-template-columns: 1fr;
+        }
+        .detail {
+          padding: 16px;
+        }
+        .case-description {
+          margin-top: 12px;
+        }
+        .scene-hint {
+          max-width: 220px;
+        }
+      }
+
+      .case-box {
+        max-width: 100%;
+      }
+      #joint,
+      .legend,
+      #route,
+      .metric-value {
+        overflow-wrap: anywhere;
+      }
+      #issues {
+        white-space: pre-wrap;
+        margin-top: 8px;
+      }
+      #problems {
+        background: #fff0dc;
+        color: #6b390b;
+        padding: 14px;
+        border-radius: 10px;
+        font-size: 13px;
+        margin-bottom: 15px;
+        overflow-wrap: anywhere;
+      }
+      #verdict.fail {
+        color: #a63f29;
+      }
+      #verdict.fail:before {
+        background: #c65339;
+      }
+      #home {
+        max-height: 160px;
+        font-size: 10px;
+        white-space: pre-wrap;
+        overflow: auto;
+        overflow-wrap: anywhere;
+      }
+      details {
+        font-size: 12px;
+        margin-top: 12px;
+      }
+      details summary {
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="top">
+        <div class="brand">
+          <div class="mark">J</div>
+          <div><strong>JointProbe</strong><small>Motion comparison</small></div>
+        </div>
+        <div class="offline" id="verdict"></div>
+      </header>
+      <section class="intro">
+        <div>
+          <div class="eyebrow">Kinematic comparison</div>
+          <h1>Compare one joint at a time</h1>
+          <p>
+            Inspect the position and orientation of a link along the same
+            motion.
+          </p>
+        </div>
+        <div class="case-box">
+          <label class="field-label" for="case">Comparison</label
+          ><select id="case"></select>
+        </div>
+      </section>
+      <p class="case-description" id="description"></p>
+      <details id="problems" hidden>
+        <summary id="problem-title"></summary>
+        <div id="issues"></div>
+      </details>
+      <div class="layout" id="layout">
+        <aside class="card sidebar">
+          <div class="side-head">
+            <h2>Joint probes</h2>
+            <span class="count" id="count"></span>
+          </div>
+          <div class="side-note">
+            Select a joint to inspect its sampled motion.
+          </div>
+          <div class="probes" id="probes"></div>
+        </aside>
+        <main class="content">
+          <section class="card hero">
+            <div class="hero-head">
+              <div>
+                <div class="eyebrow">Selected joint</div>
+                <h2 id="joint"></h2>
+                <div class="route" id="route"></div>
+              </div>
+              <div class="legend">
+                <span id="refLegend"></span
+                ><span class="candidate" id="candLegend"></span>
+              </div>
+            </div>
+            <div class="scene">
+              <canvas
+                id="scene"
+                tabindex="0"
+                aria-label="Three-dimensional chain comparison. Drag to rotate, scroll to zoom."
+              ></canvas
+              ><span class="zoom-badge">Chain overlay · 3D</span
+              ><button class="reset" id="reset">Reset view</button
+              ><span class="scene-hint"
+                >Drag to rotate · scroll to zoom<br />Faint lines show sampled
+                tool paths</span
+              >
+            </div>
+            <div class="metrics">
+              <div class="metric">
+                <div class="metric-label">Tool position difference</div>
+                <div class="metric-value" id="mm"></div>
+                <div class="metric-sub">Euclidean distance</div>
+              </div>
+              <div class="metric">
+                <div class="metric-label">Tool orientation difference</div>
+                <div class="metric-value" id="deg"></div>
+                <div class="metric-sub">Rotation angle</div>
+              </div>
+              <div class="metric">
+                <div class="metric-label">Joint displacement</div>
+                <div class="metric-value" id="q"></div>
+                <div class="metric-sub">From reference posture</div>
+              </div>
+            </div>
+          </section>
+          <div class="bottom">
+            <section class="card chart-card">
+              <div class="chart-head">
+                <h3 class="panel-title" id="chart-title">
+                  Position difference over motion
+                </h3>
+                <p id="chart-units">mm · sampled values</p>
+              </div>
+              <div class="chart-wrap">
+                <canvas
+                  id="chart"
+                  tabindex="0"
+                  role="slider"
+                  aria-label="Use arrow keys to step through samples"
+                  aria-valuemin="0"
+                ></canvas>
+              </div>
+              <div class="controls">
+                <button class="play" id="play">▶ Play</button
+                ><input
+                  id="slider"
+                  type="range"
+                  min="0"
+                  step="1"
+                  aria-label="Motion sample"
+                /><span class="step" id="step"></span>
+              </div>
+            </section>
+            <section class="card detail">
+              <h3>Replay this sample</h3>
+              <p>
+                Set these absolute values. Leave the other joints at the listed
+                reference posture.
+              </p>
+              <div class="setting" id="setting"></div>
+              <details>
+                <summary>Reference posture &amp; wiring</summary>
+                <pre id="home"></pre>
+              </details>
+              <p class="foot">
+                The overlay and chart use the stored forward-kinematic samples.
+                No interpolation.
+              </p>
+            </section>
+          </div>
+        </main>
+      </div>
+      <div id="empty" class="card empty" hidden>
+        No joint probes are available in this report.
+      </div>
+    </div>
+    <script type="application/json" id="jointprobe-data">
+      __JOINTPROBE_DATA__
+    </script>
+    <script>
+      (() => {
+        "use strict";
+        const $ = (id) => document.getElementById(id);
+        let data;
+        try {
+          data = JSON.parse($("jointprobe-data").textContent);
+        } catch (e) {
+          $("layout").hidden = true;
+          $("empty").hidden = false;
+          $("empty").textContent = "Could not read report data.";
+          return;
+        }
+        const cases = Array.isArray(data.cases) ? data.cases : [];
+        let ci = 0,
+          pi = 0,
+          fi = 0,
+          yaw = -0.65,
+          pitch = 0.32,
+          zoom = 1,
+          playing = false,
+          timer = null,
+          drag = null;
+        const scene = $("scene"),
+          chart = $("chart");
+        const ctx = scene.getContext("2d"),
+          cx = chart.getContext("2d");
+        function caseData() {
+          return cases[ci];
+        }
+        function probe() {
+          return caseData().probes[pi];
+        }
+        function frame() {
+          return probe().frames[fi];
+        }
+        function fmt(n, d = 3) {
+          if (!Number.isFinite(n)) return "—";
+          if (n !== 0 && Math.abs(n) < 0.001) return n.toFixed(6);
+          return n.toFixed(d);
+        }
+        function text(id, v) {
+          $(id).textContent = v;
+        }
+        function stop() {
+          playing = false;
+          clearInterval(timer);
+          text("play", "▶ Play");
+        }
+        function loadCase() {
+          stop();
+          pi = 0;
+          let c = caseData();
+          text(
+            "description",
+            c.description +
+              "  ·  " +
+              c.tolerance_mm +
+              " mm / " +
+              c.tolerance_deg +
+              "° tolerances  ·  " +
+              (c.wiring_checked.length
+                ? "Checked slots for " + c.wiring_checked.join(", ")
+                : "No external index map checked"),
+          );
+          text(
+            "count",
+            c.probes.length === 1 ? "1 joint" : c.probes.length + " joints",
+          );
+          text("refLegend", c.reference);
+          text("candLegend", c.candidate);
+          text(
+            "route",
+            `${c.base} → ${c.tip}` +
+              (c.base === c.candidate_base && c.tip === c.candidate_tip
+                ? ""
+                : ` vs ${c.candidate_base} → ${c.candidate_tip}`),
+          );
+          text(
+            "verdict",
+            c.passed ? "Within sampled tolerances" : "Discrepancy found",
+          );
+          $("verdict").classList.toggle("fail", !c.passed);
+          text(
+            "home",
+            JSON.stringify(
+              {
+                reference: c.reference_home,
+                candidate: c.candidate_home,
+                suppliedWiring: c.wiring,
+              },
+              null,
+              2,
+            ),
+          );
+          text(
+            "problem-title",
+            c.wiring_errors.length +
+              " mapping or path issue" +
+              (c.wiring_errors.length === 1 ? "" : "s") +
+              " · inspect details",
+          );
+          text("issues", c.wiring_errors.join("\n"));
+          $("problems").hidden = !c.wiring_errors.length;
+          $("probes").replaceChildren();
+          (c.probes || []).forEach((p, i) => {
+            let b = document.createElement("button");
+            b.className = "probe";
+            b.type = "button";
+            let name = document.createElement("span");
+            name.className = "probe-name";
+            name.textContent = p.joint;
+            let meta = document.createElement("span");
+            meta.className = "probe-meta";
+            let a = document.createElement("span");
+            a.textContent = `${fmt(p.delta, 3)} ${p.unit}`;
+            let val = document.createElement("b");
+            val.textContent =
+              p.peak_deg / c.tolerance_deg > p.peak_mm / c.tolerance_mm
+                ? fmt(p.peak_deg) + "° peak"
+                : fmt(p.peak_mm) + " mm peak";
+            meta.append(a, val);
+            b.append(name, meta);
+            b.addEventListener("click", () => {
+              pi = i;
+              loadProbe();
+            });
+            $("probes").append(b);
+          });
+          if (!c.probes || !c.probes.length) {
+            $("layout").hidden = true;
+            $("empty").hidden = false;
+            return;
+          }
+          $("layout").hidden = false;
+          $("empty").hidden = true;
+          loadProbe();
+        }
+        function useAngle() {
+          const p = probe(),
+            c = caseData();
+          return p.peak_deg / c.tolerance_deg > p.peak_mm / c.tolerance_mm;
+        }
+        function loadProbe() {
+          stop();
+          let p = probe();
+          fi =
+            caseData().search === "prescribed"
+              ? p.frames.length - 1
+              : p.peak_index;
+          [...$("probes").children].forEach((e, i) => {
+            e.classList.toggle("active", i === pi);
+            e.setAttribute("aria-pressed", String(i === pi));
+          });
+          text("joint", p.joint);
+          text(
+            "chart-title",
+            (useAngle() ? "Orientation" : "Position") +
+              " difference over motion",
+          );
+          text(
+            "chart-units",
+            (useAngle() ? "deg" : "mm") + " · sampled values",
+          );
+          $("slider").max = Math.max(0, p.frames.length - 1);
+          chart.setAttribute(
+            "aria-valuemax",
+            String(Math.max(0, p.frames.length - 1)),
+          );
+          update();
+        }
+        function update() {
+          let p = probe(),
+            f = frame();
+          if (!f) return;
+          text("mm", fmt(f.mm) + " mm");
+          text("deg", fmt(f.deg) + "°");
+          text("q", fmt(f.q) + " " + p.unit);
+          $("slider").value = fi;
+          text("step", `${fi + 1} / ${p.frames.length}`);
+          chart.setAttribute("aria-valuenow", String(fi));
+          chart.setAttribute(
+            "aria-valuetext",
+            `${fmt(f.q)} ${p.unit}, ${fmt(f.mm)} millimetres, ${fmt(f.deg)} degrees`,
+          );
+          let set = $("setting");
+          set.replaceChildren();
+          for (const [model, joint, q] of [
+            [caseData().reference, p.reference_joint, f.q_ref],
+            [caseData().candidate, p.candidate_joint, f.q_cand],
+          ]) {
+            let s = document.createElement("span");
+            s.textContent = `${model}: ${joint} = ${Number(q.toPrecision(9))} ${p.unit}`;
+            set.append(s);
+          }
+          drawScene();
+          drawChart();
+        }
+        function setup(canvas, context) {
+          let r = canvas.getBoundingClientRect(),
+            d = window.devicePixelRatio || 1,
+            w = Math.max(1, r.width),
+            h = Math.max(1, r.height);
+          if (
+            canvas.width !== Math.round(w * d) ||
+            canvas.height !== Math.round(h * d)
+          ) {
+            canvas.width = Math.round(w * d);
+            canvas.height = Math.round(h * d);
+          }
+          context.setTransform(d, 0, 0, d, 0, 0);
+          context.clearRect(0, 0, w, h);
+          return [w, h];
+        }
+        function rot(p) {
+          let x = p[0] * Math.cos(yaw) - p[1] * Math.sin(yaw),
+            y = p[0] * Math.sin(yaw) + p[1] * Math.cos(yaw),
+            z = p[2];
+          return [
+            x,
+            y * Math.sin(pitch) - z * Math.cos(pitch),
+            y * Math.cos(pitch) + z * Math.sin(pitch),
+          ];
+        }
+        function drawScene() {
+          if (!frame()) return;
+          let [w, h] = setup(scene, ctx),
+            f = frame(),
+            all = probe().frames.flatMap((v) => v.ref.concat(v.cand));
+          if (!all.length) return;
+          let rotated = all.map(rot),
+            min = [Infinity, Infinity],
+            max = [-Infinity, -Infinity];
+          rotated.forEach((p) => {
+            for (let i = 0; i < 2; i++) {
+              min[i] = Math.min(min[i], p[i]);
+              max[i] = Math.max(max[i], p[i]);
+            }
+          });
+          let center = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2],
+            extent = Math.max(max[0] - min[0], max[1] - min[1], 0.05),
+            scale = (Math.min(w * 0.68, h * 0.7) / extent) * zoom,
+            ox = w * 0.48,
+            oy = h * 0.49;
+          function project(p) {
+            let r = rot(p);
+            return [
+              ox + (r[0] - center[0]) * scale,
+              oy + (r[1] - center[1]) * scale,
+            ];
+          }
+          ctx.save();
+          ctx.strokeStyle = "#e8eee7";
+          ctx.lineWidth = 1;
+          for (let x = 0; x < w; x += 32) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, h);
+            ctx.stroke();
+          }
+          for (let y = 0; y < h; y += 32) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(w, y);
+            ctx.stroke();
+          }
+          ctx.restore();
+          function trail(key, color) {
+            let pts = probe()
+              .frames.map((v) => v[key][v[key].length - 1])
+              .filter(Boolean);
+            ctx.save();
+            ctx.globalAlpha = 0.35;
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([3, 4]);
+            ctx.beginPath();
+            pts.forEach((p, i) => {
+              let [x, y] = project(p);
+              i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+            });
+            ctx.stroke();
+            ctx.restore();
+          }
+          trail("ref", "#24766b");
+          trail("cand", "#df7456");
+          function chain(points, color, dash) {
+            if (!points.length) return;
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3;
+            ctx.lineJoin = "round";
+            ctx.lineCap = "round";
+            ctx.setLineDash(dash);
+            ctx.beginPath();
+            points.forEach((p, i) => {
+              let [x, y] = project(p);
+              i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+            });
+            ctx.stroke();
+            ctx.setLineDash([]);
+            points.forEach((p, i) => {
+              let [x, y] = project(p);
+              ctx.beginPath();
+              ctx.arc(x, y, i === points.length - 1 ? 5 : 3, 0, Math.PI * 2);
+              ctx.fillStyle = i === points.length - 1 ? color : "#fff";
+              ctx.fill();
+              ctx.strokeStyle = color;
+              ctx.lineWidth = 2;
+              ctx.stroke();
+            });
+            ctx.restore();
+          }
+          chain(f.ref, "#24766b", []);
+          chain(f.cand, "#df7456", [6, 4]);
+          // Exact tool endpoints, centered on their midpoint and independently magnified.
+          let a = f.ref[f.ref.length - 1],
+            b = f.cand[f.cand.length - 1];
+          if (a && b && w > 540) {
+            let size = Math.min(150, w * 0.35, h * 0.42),
+              left = w - size - 14,
+              top = h - size - 14,
+              pa = rot(a),
+              pb = rot(b),
+              dx = pb[0] - pa[0],
+              dy = pb[1] - pa[1],
+              dz = pb[2] - pa[2],
+              gap = Math.hypot(dx, dy, dz),
+              projected = Math.hypot(dx, dy),
+              fullSpan = Math.max(
+                caseData().tolerance_mm * 2,
+                probe().peak_mm * 1.95,
+              ),
+              factor = (1000 * size) / fullSpan,
+              mx = left + size / 2,
+              my = top + size * 0.515;
+            ctx.fillStyle = "#ffffffed";
+            ctx.strokeStyle = "#dce7dd";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.roundRect(left, top, size, size, 10);
+            ctx.fill();
+            ctx.stroke();
+            ctx.font = "600 10px system-ui";
+            ctx.fillStyle = "#708278";
+            ctx.fillText("TOOL DETAIL", left + 10, top + 17);
+            ctx.font = "10px system-ui";
+            ctx.fillText(
+              gap < 1e-9
+                ? "coincident"
+                : projected < gap * 0.03
+                  ? "along view"
+                  : fmt(fullSpan, 2) + " mm wide",
+              left + 10,
+              top + size - 10,
+            );
+            let ax = mx - (dx * factor) / 2,
+              ay = my - (dy * factor) / 2,
+              bx = mx + (dx * factor) / 2,
+              by = my + (dy * factor) / 2;
+            ctx.strokeStyle = "#b5c5bb";
+            ctx.beginPath();
+            ctx.moveTo(ax, ay);
+            ctx.lineTo(bx, by);
+            ctx.stroke();
+            [
+              [ax, ay, "#24766b"],
+              [bx, by, "#df7456"],
+            ].forEach(([x, y, c], i) => {
+              ctx.beginPath();
+              ctx.arc(x, y, i ? 4 : 6, 0, Math.PI * 2);
+              ctx.fillStyle = c;
+              ctx.fill();
+              ctx.strokeStyle = "white";
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+            });
+          }
+        }
+        function drawChart() {
+          if (!frame()) return;
+          const key = useAngle() ? "deg" : "mm";
+          let [w, h] = setup(chart, cx),
+            frames = probe().frames,
+            L = 60,
+            R = 12,
+            T = 12,
+            B = 25,
+            pw = Math.max(1, w - L - R),
+            ph = Math.max(1, h - T - B),
+            max =
+              Math.max(
+                ...frames.map((f) => f[key]),
+                caseData()["tolerance_" + key],
+              ) * 1.12;
+          cx.font = "10px system-ui";
+          cx.fillStyle = "#829188";
+          cx.strokeStyle = "#e9eee9";
+          cx.lineWidth = 1;
+          for (let i = 0; i <= 2; i++) {
+            let y = T + (ph * i) / 2;
+            cx.beginPath();
+            cx.moveTo(L, y);
+            cx.lineTo(w - R, y);
+            cx.stroke();
+            cx.fillText(
+              max < 0.01
+                ? max * (1 - i / 2) === 0
+                  ? "0"
+                  : (max * (1 - i / 2)).toExponential(1)
+                : fmt(max * (1 - i / 2), 2),
+              0,
+              y + 3,
+            );
+          }
+          let x = (i) =>
+              L + (frames.length > 1 ? i / (frames.length - 1) : 0) * pw,
+            y = (f) => T + ph * (1 - f[key] / max);
+          cx.strokeStyle = "#4c8878";
+          cx.lineWidth = 2;
+          cx.beginPath();
+          frames.forEach((f, i) =>
+            i ? cx.lineTo(x(i), y(f)) : cx.moveTo(x(i), y(f)),
+          );
+          cx.stroke();
+          let px = x(fi),
+            py = y(frame());
+          cx.strokeStyle = "#aebfb3";
+          cx.setLineDash([3, 3]);
+          cx.beginPath();
+          cx.moveTo(px, T);
+          cx.lineTo(px, T + ph);
+          cx.stroke();
+          cx.setLineDash([]);
+          cx.beginPath();
+          cx.arc(px, py, 4, 0, Math.PI * 2);
+          cx.fillStyle = "#214d43";
+          cx.fill();
+          cx.fillStyle = "#829188";
+          cx.fillText("home", L, h - 5);
+          let end = fmt(probe().delta, 2) + " " + probe().unit;
+          cx.textAlign = "right";
+          cx.fillText(end, w - R, h - 5);
+          cx.textAlign = "left";
+        }
+        function setFrame(n) {
+          fi = Math.max(0, Math.min(probe().frames.length - 1, n));
+          update();
+        }
+        $("slider").addEventListener("input", (e) => {
+          stop();
+          setFrame(+e.target.value);
+        });
+        $("play").addEventListener("click", () => {
+          if (playing) {
+            stop();
+            return;
+          }
+          if (fi === probe().frames.length - 1) setFrame(0);
+          playing = true;
+          text("play", "❚❚ Pause");
+          timer = setInterval(() => {
+            if (fi >= probe().frames.length - 1) {
+              stop();
+              return;
+            }
+            setFrame(fi + 1);
+          }, 70);
+        });
+        $("case").addEventListener("change", (e) => {
+          ci = +e.target.value;
+          if (location.protocol === "https:")
+            history.replaceState(null, "", "#case-" + (ci + 1));
+          loadCase();
+        });
+        $("reset").addEventListener("click", () => {
+          yaw = -0.65;
+          pitch = 0.32;
+          zoom = 1;
+          drawScene();
+        });
+        scene.addEventListener("pointerdown", (e) => {
+          drag = { x: e.clientX, y: e.clientY };
+          scene.setPointerCapture(e.pointerId);
+        });
+        scene.addEventListener("pointermove", (e) => {
+          if (!drag) return;
+          yaw += (e.clientX - drag.x) * 0.01;
+          pitch = Math.max(
+            -1.5,
+            Math.min(1.5, pitch + (e.clientY - drag.y) * 0.01),
+          );
+          drag = { x: e.clientX, y: e.clientY };
+          drawScene();
+        });
+        scene.addEventListener("pointerup", () => (drag = null));
+        scene.addEventListener("pointercancel", () => (drag = null));
+        scene.addEventListener(
+          "wheel",
+          (e) => {
+            e.preventDefault();
+            zoom = Math.max(
+              0.35,
+              Math.min(4, zoom * Math.exp(-e.deltaY * 0.001)),
+            );
+            drawScene();
+          },
+          { passive: false },
+        );
+        function chartPick(e) {
+          let rect = chart.getBoundingClientRect();
+          setFrame(
+            Math.round(
+              ((e.clientX - rect.left - 60) / Math.max(1, rect.width - 72)) *
+                (probe().frames.length - 1),
+            ),
+          );
+        }
+        chart.addEventListener("pointerdown", (e) => {
+          stop();
+          chart.setPointerCapture(e.pointerId);
+          chartPick(e);
+        });
+        chart.addEventListener("pointermove", (e) => {
+          if (e.buttons) chartPick(e);
+        });
+        chart.addEventListener("keydown", (e) => {
+          if (
+            [
+              "ArrowRight",
+              "ArrowUp",
+              "ArrowLeft",
+              "ArrowDown",
+              "Home",
+              "End",
+            ].includes(e.key)
+          ) {
+            e.preventDefault();
+            stop();
+            setFrame(
+              e.key === "Home"
+                ? 0
+                : e.key === "End"
+                  ? probe().frames.length - 1
+                  : fi +
+                    (e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : -1),
+            );
+          }
+        });
+        window.addEventListener("resize", () => {
+          if (cases.length && caseData().probes?.length) {
+            drawScene();
+            drawChart();
+          }
+        });
+        cases.forEach((c, i) => {
+          let o = document.createElement("option");
+          o.value = i;
+          o.textContent = c.label;
+          $("case").append(o);
+        });
+        if (cases.length) {
+          const start = Number(location.hash.match(/^#case-(\d+)$/)?.[1]);
+          if (start > 0 && start <= cases.length) ci = start - 1;
+          $("case").value = ci;
+          loadCase();
+        } else {
+          $("layout").hidden = true;
+          $("empty").hidden = false;
+        }
+      })();
+    </script>
+  </body>
+</html>

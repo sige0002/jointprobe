@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "jointprobe"
+version = "0.1.0"
+description = "Find a one-joint movement that exposes a URDF to MuJoCo discrepancy and replay it offline."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = ["mujoco>=3.2,<5", "numpy>=1.24", "defusedxml>=0.7"]
+
+[project.scripts]
+jointprobe = "jointprobe.cli:main"
+
+[project.optional-dependencies]
+test = ["pytest>=8", "ruff>=0.9"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length=96
+
+[project.urls]
+Homepage = "https://github.com/sige0002/jointprobe"
+Demo = "https://sige0002.github.io/jointprobe/"
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md", "LICENSE", "pyproject.toml"]
