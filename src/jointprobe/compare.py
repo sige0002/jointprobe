@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .models import Joint, Mjcf, Urdf
+from .models import Joint, Mjcf, Urdf, limit_difference
 
 
 def _names(names):
@@ -185,6 +185,8 @@ def compare(
     tol_deg=0.1,
     full=False,
     label=None,
+    check_limits=False,
+    tol_limit=1e-5,
 ):
     """Search both directions per joint or reproduce a single named signed delta.
 
@@ -195,6 +197,8 @@ def compare(
         raise ValueError("steps must be between 3 and 1001")
     if not all(math.isfinite(d) and d > 0 for d in (angle, distance, tol_mm, tol_deg)):
         raise ValueError("Expected positive finite probe sizes and tolerances")
+    if not math.isfinite(tol_limit) or tol_limit < 0:
+        raise ValueError("Expected a nonnegative finite limit tolerance")
     ref = Urdf(urdf, base, tip)
     cand = Mjcf(mjcf, full=full)
     cb, ct = candidate_base or base, candidate_tip or tip
@@ -202,6 +206,10 @@ def compare(
     if not ref.joints:
         raise ValueError("Need at least one movable URDF joint along the path")
     bound, problems = _bind(ref, cand, wiring)
+    limits = []
+    for b in bound.values():
+        if issue := limit_difference(b.ref, b.actual, tol_limit, sign=b.sign, offset=b.offset):
+            limits.append(issue)
     rhome = {n: b.start for n, b in bound.items()}
     chome = {b.actual.name: b.mapped(b.start) for b in bound.values()}
     if move is not None and (
@@ -271,6 +279,9 @@ def compare(
         "full_model": full,
         "tolerance_mm": tol_mm,
         "tolerance_deg": tol_deg,
-        "passed": not problems and probes[0]["score"] <= 1,
+        "limit_differences": limits,
+        "limits_required": check_limits,
+        "limit_tolerance": tol_limit,
+        "passed": not problems and not (check_limits and limits) and probes[0]["score"] <= 1,
         "probes": probes,
     }

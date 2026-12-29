@@ -24,6 +24,9 @@ jobs:
           python -m pip install build
           python -m build
           python -m pip install dist/*.whl pytest
+          if [ "${{ matrix.python }}" = "3.12" ]; then
+            python -m pip install usd-core==26.11
+          fi
           python -m pytest -q
           cd "$RUNNER_TEMP"
           jointprobe --help

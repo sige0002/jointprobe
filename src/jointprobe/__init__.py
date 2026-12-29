@@ -1,6 +1,7 @@
-"""Single-joint probes for an expanded URDF and a MuJoCo model."""
+"""Position limits and forward kinematics across URDF, MJCF and USD."""
 
+from .audit import audit, audit_many
 from .compare import compare, layout
-from .report import render
+from .report import render, render_audit
 
-__all__ = ["compare", "layout", "render"]
+__all__ = ["audit", "audit_many", "compare", "layout", "render", "render_audit"]

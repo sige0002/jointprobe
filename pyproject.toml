@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "jointprobe"
-version = "0.1.0"
-description = "Find a one-joint movement that exposes a URDF to MuJoCo discrepancy and replay it offline."
+version = "0.2.0"
+description = "Compare robot motion and joint limits across USD, URDF and MuJoCo."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
@@ -15,6 +15,7 @@ dependencies = ["mujoco>=3.2,<5", "numpy>=1.24", "defusedxml>=0.7"]
 jointprobe = "jointprobe.cli:main"
 
 [project.optional-dependencies]
+usd = ["usd-core>=25.11"]
 test = ["pytest>=8", "ruff>=0.9"]
 
 [tool.pytest.ini_options]

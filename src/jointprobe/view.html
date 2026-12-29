@@ -814,15 +814,18 @@
               2,
             ),
           );
-          text(
-            "problem-title",
-            c.wiring_errors.length +
-              " mapping or path issue" +
-              (c.wiring_errors.length === 1 ? "" : "s") +
-              " · inspect details",
-          );
-          text("issues", c.wiring_errors.join("\n"));
-          $("problems").hidden = !c.wiring_errors.length;
+          const issues = [...c.wiring_errors];
+          for (const issue of c.limit_differences || []) {
+            issues.push(
+              issue.joint + " limits differ [" + issue.unit + "]  " +
+              JSON.stringify(issue.reference) + " vs " + JSON.stringify(issue.candidate) +
+              (c.limits_required ? "" : " (advisory)"),
+            );
+          }
+          text("problem-title", issues.length + " mapping, path or limit issue" +
+              (issues.length === 1 ? "" : "s") + " · inspect details");
+          text("issues", issues.join("\n"));
+          $("problems").hidden = !issues.length;
           $("probes").replaceChildren();
           (c.probes || []).forEach((p, i) => {
             let b = document.createElement("button");

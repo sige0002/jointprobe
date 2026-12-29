@@ -1,0 +1,13 @@
+case,urdf2any,urdf2any_rtol0,raw_joint_edit,audit_shared,reference_only,renames,ranges,home_fail,motion_fail,mm_at_peak_max
+g1,113,214,True,pass,9,0,0,0,0,0.000553
+h1,55,86,True,different,0,1,0,0,0,0.000219
+injected_unchanged,0,0,False,pass,0,0,0,0,0,0.000000
+injected_along_axis,0,0,True,pass,0,0,0,0,0,0.000000
+injected_across_axis,0,0,True,different,0,0,0,0,3,19.792317
+injected_rotate_frames,0,0,True,different,0,0,0,0,3,77.387330
+injected_pitch_yaw_offsets,0,0,True,different,0,0,0,1,3,41.025188
+injected_stage_scale,0,0,True,different,0,0,0,33,33,1034.185746
+injected_axis,1,1,True,different,0,0,0,0,3,48.562319
+injected_limit,1,1,True,different,0,0,1,0,0,0.000000
+injected_mass,1,1,False,pass,0,0,0,0,0,0.000000
+injected_drive,1,1,False,pass,0,0,0,0,0,0.000000

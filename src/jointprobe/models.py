@@ -29,6 +29,27 @@ class Joint:
             )
 
 
+def limit_difference(a, b, tol, *, sign=1, offset=0.0):
+    """Report bounds in the reference coordinate, including unbounded endpoints."""
+    lo, hi = sorted([sign * (b.low - offset), sign * (b.high - offset)])
+    changed = [
+        k
+        for k, x, y in (("low", a.low, lo), ("high", a.high, hi))
+        if not math.isclose(x, y, rel_tol=0, abs_tol=tol)
+    ]
+    shared = max(a.low, lo) < min(a.high, hi)
+    if changed or not shared:
+        return {
+            "joint": a.name,
+            "candidate_joint": b.name,
+            "unit": a.unit,
+            "reference": [v if math.isfinite(v) else None for v in (a.low, a.high)],
+            "candidate": [v if math.isfinite(v) else None for v in (lo, hi)],
+            "changed": changed,
+            "shared_motion": shared,
+        }
+
+
 @dataclass
 class Pose:
     points: list
@@ -62,35 +83,62 @@ def _origin(node):
     return _vector(node.get("xyz", "0 0 0")), rot
 
 
+def _urdf_tree(path):
+    root = parse(path, forbid_dtd=True).getroot()
+    if root.tag != "robot":
+        raise ValueError("Reference must be an expanded URDF")
+    links = [el.get("name") for el in root.findall("link")]
+    if not links or any(not link for link in links) or len(set(links)) != len(links):
+        raise ValueError("Expected unique, nonempty URDF link names")
+    edges = {}
+    names = set()
+    for edge in root.findall("joint"):
+        name = edge.get("name")
+        parent, child = edge.find("parent"), edge.find("child")
+        if parent is None or child is None or not name or name in names:
+            raise ValueError(f"Invalid or duplicate URDF joint {name}")
+        a, b = parent.get("link"), child.get("link")
+        if a not in links or b not in links or b in edges:
+            raise ValueError(f"Ambiguous or missing URDF link at {name}")
+        names.add(name)
+        edges[b] = (a, edge)
+    return set(links), edges
+
+
+def _urdf_step(edge, *, allow_mimic=False):
+    kind = edge.get("type")
+    origin = _origin(edge.find("origin"))
+    if kind == "fixed":
+        return (*origin, None, None)
+    name = edge.get("name")
+    if kind not in ("revolute", "continuous", "prismatic") or (
+        not allow_mimic and edge.find("mimic") is not None
+    ):
+        raise ValueError(f"Need independent revolute or prismatic joints on this path ({name})")
+    limits = edge.find("limit")
+    low, high = -math.inf, math.inf
+    if kind != "continuous":
+        if limits is None or not {"lower", "upper"} <= set(limits.attrib):
+            raise ValueError(f"Missing URDF limits for {name}")
+        low, high = float(limits.get("lower")), float(limits.get("upper"))
+        if not (math.isfinite(low) and math.isfinite(high)):
+            raise ValueError(f"Expected finite limits for {name}")
+    joint = Joint(name, "m" if kind == "prismatic" else "rad", low, high)
+    axis_el = edge.find("axis")
+    axis = _vector(axis_el.get("xyz", "1 0 0") if axis_el is not None else "1 0 0")
+    norm = np.linalg.norm(axis)
+    if not math.isfinite(norm) or norm < 1e-12:
+        raise ValueError(f"Invalid axis for {name}")
+    return (*origin, joint, axis / norm)
+
+
 class Urdf:
     """Rigid serial path extracted from a URDF tree. No mesh files needed."""
 
     def __init__(self, path, base, tip):
-        root = parse(path, forbid_dtd=True).getroot()
-        if root.tag != "robot":
-            raise ValueError("Reference must be an expanded URDF")
-        links = [el.get("name") for el in root.findall("link")]
-        if (
-            not base
-            or base == tip
-            or not {base, tip} <= set(links)
-            or len(set(links)) != len(links)
-        ):
-            raise ValueError(
-                f"Expected distinct and uniquely named URDF links {base!r} and {tip!r}"
-            )
-        edges = {}
-        names = set()
-        for edge in root.findall("joint"):
-            name = edge.get("name")
-            parent, child = edge.find("parent"), edge.find("child")
-            if parent is None or child is None or not name or name in names:
-                raise ValueError(f"Invalid or duplicate URDF joint {name}")
-            a, b = parent.get("link"), child.get("link")
-            if a not in links or b not in links or b in edges:
-                raise ValueError(f"Ambiguous or missing URDF link at {name}")
-            names.add(name)
-            edges[b] = (a, edge)
+        links, edges = _urdf_tree(path)
+        if base == tip or not {base, tip} <= links:
+            raise ValueError(f"Expected distinct URDF links {base!r} and {tip!r}")
         chain = []
         seen = set()
         while tip != base:
@@ -102,35 +150,10 @@ class Urdf:
         self.joints = {}
         self.steps = []
         for edge in reversed(chain):
-            kind = edge.get("type")
-            origin = _origin(edge.find("origin"))
-            if kind == "fixed":
-                self.steps.append((*origin, None, None))
-                continue
-            name = edge.get("name")
-            if (
-                kind not in ("revolute", "continuous", "prismatic")
-                or edge.find("mimic") is not None
-            ):
-                raise ValueError(
-                    f"Need independent revolute or prismatic joints on this path ({name})"
-                )
-            limits = edge.find("limit")
-            low, high = -math.inf, math.inf
-            if kind != "continuous":
-                if limits is None or not {"lower", "upper"} <= set(limits.attrib):
-                    raise ValueError(f"Missing URDF limits for {name}")
-                low, high = float(limits.get("lower")), float(limits.get("upper"))
-                if not (math.isfinite(low) and math.isfinite(high)):
-                    raise ValueError(f"Expected finite limits for {name}")
-            joint = Joint(name, "m" if kind == "prismatic" else "rad", low, high)
-            axis_el = edge.find("axis")
-            axis = _vector(axis_el.get("xyz", "1 0 0") if axis_el is not None else "1 0 0")
-            norm = np.linalg.norm(axis)
-            if not math.isfinite(norm) or norm < 1e-12:
-                raise ValueError(f"Invalid axis for {name}")
-            self.steps.append((*origin, joint, axis / norm))
-            self.joints[name] = joint
+            step = _urdf_step(edge)
+            self.steps.append(step)
+            if joint := step[2]:
+                self.joints[joint.name] = joint
 
     def pose(self, values):
         p, r = np.zeros(3), np.eye(3)
@@ -264,12 +287,16 @@ class Mjcf:
         self.path_joints = [m.joint(i).name for i in ids]
         return self.path_joints
 
-    def pose(self, values):
+    def forward(self, values):
         m, d = self.model, self.data
         d.qpos[:] = m.qpos0
         for name, q in values.items():
             d.qpos[self.joints[name].qpos] = q
         mj.mj_kinematics(m, d)
+        return d
+
+    def pose(self, values):
+        d = self.forward(values)
         a, b = self.bodies[0], self.bodies[-1]
         r = d.xmat[a].reshape(3, 3)
         points = (d.xpos[self.bodies] - d.xpos[a]) @ r

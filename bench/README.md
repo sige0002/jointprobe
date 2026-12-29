@@ -1,5 +1,7 @@
 # Reproduce the motion and wiring checks
 
+For whole-model URDF, MJCF and USD experiments, see [the audit benchmark](AUDIT.md).
+
 The [table](results.csv) contains all 15 trials. It includes observed revision differences, same-revision controls and intentionally wrong arrays. Measurements are geometric differences between models on a CPU. They do not measure real robot tracking or task success.
 
 ## Evidence behind the design
@@ -61,7 +63,7 @@ For **2,911 retained H2 and OpenArm samples** the verification code recomputes U
 
 ## Three existing tools on the same H2 pair
 
-Run `bash bench/baselines.sh` on Linux after `python bench/download.py --full`. The [script](baselines.sh) downloads and runs the pinned Python tools unmodified after verifying their hashes. Read it first. It expects discrepancy exit codes for both snapshots and prints the detailed reports.
+Run `bash bench/baselines.sh` on Linux after `python bench/download.py --full`. The [script](baselines.sh) downloads and runs the pinned Python tools unmodified after verifying their hashes. Read it first. It expects discrepancy exit codes for both snapshots and prints the detailed reports. When the OpenArm files are present, it also runs [the original and expanded OpenArm comparison](AUDIT.md#openarm-with-rtc-framework).
 
 | Tool | Base | Proposed | What the comparison tells us |
 | --- | --- | --- | --- |

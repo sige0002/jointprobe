@@ -1,0 +1,21 @@
+model,reference,candidate,strict,shared,partial,joints_tested,poses,frames,home_fail,positive_fail,audit_fail,additional_frames,mixed_only,range_differences,renames,skipped_joints,largest_witness_mm,alignment,residual_mm,residual_deg,remaining_frames,error
+H2,H2.urdf,H2_dae.usd,different,different,False,31,95,33,2,6,6,0,0,0,0,0,41.025186,,,,,
+H2,H2.urdf,before.xml,different,different,False,31,95,31,2,4,4,0,0,0,0,0,41.025190,,,,,
+H2,H2.urdf,proposed.xml,incomplete,pass,False,31,95,31,0,0,0,0,0,0,0,0,0.000000,,,,,
+H2,H2_dae.usd,before.xml,incomplete,pass,False,31,95,31,0,0,0,0,0,0,0,0,0.000000,,,,,
+H2,H2_dae.usd,proposed.xml,different,different,False,31,95,31,2,4,4,0,0,0,0,0,41.025186,,,,,
+H2,before.xml,proposed.xml,different,different,False,31,95,31,2,4,4,0,0,0,0,0,41.025189,,,,,
+G1,g1_29dof.urdf,g1_29dof.xml,incomplete,pass,False,29,91,29,0,0,0,0,0,0,0,0,0.000000,,,,,
+G1,g1_29dof.urdf,g1_29dof_rev_1_0.xml,different,different,False,29,91,29,2,16,16,0,0,0,0,0,10.000000,,,,,
+G1,g1_29dof_rev_1_0.urdf,g1_29dof.xml,different,different,False,29,91,29,2,16,16,0,0,0,0,0,10.000000,,,,,
+G1,g1_29dof_rev_1_0.urdf,g1_29dof_rev_1_0.xml,incomplete,pass,False,29,91,29,0,0,0,0,0,0,0,0,0.000000,,,,,
+anymal,anymal.urdf,anymal_c.usda,different,different,False,12,57,16,0,0,0,0,0,12,0,0,0.000000,,,,,
+seeed,seeed_rebot_devarm.urdf,seeed_rebot_devarm.usda,incomplete,incomplete,True,6,43,7,0,0,0,0,0,0,0,2,0.000000,,,,,
+g1,g1_29dof_with_hand_rev_1_0.urdf,g1_29dof_with_hand_rev_1_0.usda,incomplete,pass,False,43,109,43,0,0,0,0,0,0,0,0,0.000000,,,,,
+h1,h1.urdf,h1.usda,different,different,False,19,71,19,0,0,0,0,0,2,19,0,0.000000,,,,,
+allegro,allegro_hand_description_left.urdf,allegro_left.usda,error,error,,,,,,,,,,,,,,,,,,Different base names
+d03,HU_D03_03.urdf,HU_D03_03.usd,error,error,,,,,,,,,,,,,,,,,,USD composition failed
+d04,HU_D04_01.urdf,HU_D04_01.usd,error,error,,,,,,,,,,,,,,,,,,Invalid USD axis
+g1-USD,g1_29dof_with_hand_rev_1_0.usd,g1_29dof_with_hand_rev_1_0.usda,incomplete,pass,False,43,109,43,0,0,0,0,0,0,0,0,0.000000,,,,,
+h1-USD,h1_minimal.usda,h1.usda,different,different,False,19,71,19,0,0,0,0,0,0,1,0,0.000000,,,,,
+OpenArm,openarm.urdf,bimanual.xml,different,different,True,14,59,16,16,16,16,0,0,0,0,4,697.000000,openarm_left_base_link,1.46711e-12,2.23384e-14,0,

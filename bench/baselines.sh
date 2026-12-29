@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run the upstream tools unchanged in the active Python environment.
 set -eu
+bench="$(cd "$(dirname "$0")" && pwd)"
 inputs="$(cd "${1:-bench/input}" && pwd)"
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -49,3 +50,7 @@ def result(version):
     return data
 assert result("before") == result("proposed")
 PYTHON
+
+if [ -f "$inputs/oa/v2/bimanual/bimanual.xml" ]; then
+    python "$bench/openarm_rtc.py" "$work/rtc.py" "$inputs"
+fi
