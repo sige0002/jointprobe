@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -15,6 +16,51 @@ def _static(attr):
     if attr.GetNumTimeSamples() or (value := attr.Get()) is None:
         raise ValueError(f"Need a static USD value for {attr.GetPath()}")
     return value
+
+
+def _check_transform(prim, cache):
+    matrix = np.asarray(cache.GetLocalToWorldTransform(prim))
+    r = matrix[:3, :3]
+    if not (
+        np.isfinite(matrix).all()
+        and np.allclose(matrix[:, 3], [0, 0, 0, 1], atol=1e-9, rtol=0)
+        and np.allclose(r.T @ r, np.eye(3), atol=1e-6, rtol=0)
+        and np.linalg.det(r) > 0
+    ):
+        raise ValueError(
+            f"Scaled, mirrored or invalid USD body {prim.GetPath()} at time {cache.GetTime()}"
+        )
+
+
+def _check_body(prim, default_cache):
+    """Check composed rigid transforms, including animated ancestor operations."""
+    from pxr import UsdGeom
+
+    _check_transform(prim, default_cache)
+    times = set()
+    node = prim
+    while not node.IsPseudoRoot():
+        xform = UsdGeom.Xformable(node)
+        if xform:
+            if xform.GetXformOpOrderAttr().GetNumTimeSamples():
+                raise ValueError(f"Animated USD transform order at {node.GetPath()}")
+            times.update(xform.GetTimeSamples())
+            if xform.GetResetXformStack():
+                break
+        node = node.GetParent()
+    if not times:
+        return
+
+    # Default time ignores time samples. Matrix interpolation and cancelling
+    # scales can also give non-rigid transforms between two rigid keys.
+    cache = UsdGeom.XformCache()
+    ordered = sorted(times)
+    for time in ordered:
+        cache.SetTime(time)
+        _check_transform(prim, cache)
+    for left, right in pairwise(ordered):
+        cache.SetTime(left * 0.5 + right * 0.5)
+        _check_transform(prim, cache)
 
 
 def _frame(pos_attr, rot_attr, scale):
@@ -80,14 +126,7 @@ def load_usd(path):
                 raise ValueError(f"Disabled USD body {prim.GetPath()}")
             if prim.GetName() in bodies.values():
                 raise ValueError(f"Duplicate USD body name {prim.GetName()}")
-            matrix = np.array(cache.GetLocalToWorldTransform(prim))
-            r = matrix[:3, :3]
-            if not (
-                np.isfinite(matrix).all()
-                and np.allclose(r.T @ r, np.eye(3), atol=1e-6, rtol=0)
-                and np.linalg.det(r) > 0
-            ):
-                raise ValueError(f"Scaled, mirrored or invalid USD body {prim.GetPath()}")
+            _check_body(prim, cache)
             bodies[prim.GetPath()] = prim.GetName()
         if prim.IsA(physics.Joint):
             joints.append(prim)

@@ -119,6 +119,14 @@ def bad_model(stage, case):
         joint.GetLocalRot1Attr().Set(Gf.Quatf(1), 1.0)
     if case == "scale":
         UsdGeom.Xformable(stage.GetDefaultPrim()).AddScaleOp().Set(Gf.Vec3f(2))
+    if case == "order":
+        xform = UsdGeom.Xformable(stage.GetDefaultPrim())
+        xform.AddTranslateOp().Set(Gf.Vec3d(0))
+        xform.GetXformOpOrderAttr().Set(["xformOp:translate"], 1)
+    if case == "projective":
+        matrix = Gf.Matrix4d(1)
+        matrix[0, 3] = 0.1
+        UsdGeom.Xformable(stage.GetDefaultPrim()).AddTransformOp().Set(matrix, 2)
     if case == "target":
         joint.GetBody0Rel().SetTargets(["/Robot/missing"])
     if case == "duplicate":
@@ -140,6 +148,8 @@ def bad_model(stage, case):
         "disabled",
         "animated",
         "scale",
+        "order",
+        "projective",
         "target",
         "duplicate",
         "quaternion",
@@ -166,3 +176,87 @@ def test_default_meters_per_unit_and_anchor(tmp_path):
     model = load_tree(p)
     xyz = model.forward({"turn": 0, "extend": 0})["camera"][:3, 3]
     np.testing.assert_allclose(xyz, [0.4, 0.1, 0], atol=1e-8)
+
+
+@pytest.mark.parametrize(
+    "node,scale",
+    [("/Robot", (2, 2, 2)), ("/Robot/arm", (1, 1, 3)), ("/Robot/tip", (-1, 1, 1))],
+)
+def test_animated_body_or_ancestor_scale_cannot_pass(tmp_path, node, scale):
+    a, b = tmp_path / "plain.usda", tmp_path / "changing.usdc"
+
+    def animate(stage):
+        op = UsdGeom.Xformable(stage.GetPrimAtPath(node)).AddScaleOp()
+        op.Set(Gf.Vec3f(1), 0)
+        op.Set(Gf.Vec3f(*scale), 10)
+        op.Set(Gf.Vec3f(1), 20)
+
+    make_stage(a)
+    make_stage(b, change=animate)
+    with pytest.raises(ValueError, match=r"Scaled.*USD body .* at time 10"):
+        audit(a, b)
+
+
+def test_animated_pose_is_allowed_and_reset_discards_parent_scale(tmp_path):
+    a, b = tmp_path / "plain.usda", tmp_path / "pose.usda"
+
+    def pose(stage):
+        root = UsdGeom.Xformable(stage.GetDefaultPrim())
+        translate = root.AddTranslateOp()
+        translate.Set(Gf.Vec3d(2, 3, 4), 0)
+        translate.Set(Gf.Vec3d(4, 5, 6), 10)
+        yaw = root.AddRotateZOp()
+        yaw.Set(0, 0)
+        yaw.Set(92, 10)
+        turn = UsdGeom.Xformable(stage.GetPrimAtPath("/Robot/arm")).AddOrientOp()
+        turn.Set(Gf.Quatf(1), 0)
+        turn.Set(Gf.Quatf(Gf.Rotation(Gf.Vec3d(0, 1, 0), 90).GetQuat()), 10)
+        # Appearance-only transforms have no effect on the rigid bodies.
+        visual = UsdGeom.Xform.Define(stage, "/Robot/arm/visual").AddScaleOp()
+        visual.Set(Gf.Vec3f(3), 1)
+
+    make_stage(a)
+    make_stage(b, change=pose)
+    assert audit(a, b)["passed"]
+
+    def reset(stage):
+        root = UsdGeom.Xformable(stage.GetDefaultPrim())
+        scale = root.AddScaleOp()
+        scale.Set(Gf.Vec3f(1), 0)
+        scale.Set(Gf.Vec3f(2), 5)
+        for child in stage.GetDefaultPrim().GetChildren():
+            if child.HasAPI(UsdPhysics.RigidBodyAPI):
+                UsdGeom.Xformable(child).SetResetXformStack(True)
+
+    c = tmp_path / "reset.usda"
+    make_stage(c, change=reset)
+    assert audit(a, c)["passed"]
+
+
+def test_linear_matrix_interpolation_can_scale_between_rigid_endpoints(tmp_path):
+    path = tmp_path / "matrix.usda"
+
+    def change(stage):
+        matrix = UsdGeom.Xformable(stage.GetDefaultPrim()).AddTransformOp()
+        matrix.Set(Gf.Matrix4d(1), 0)
+        matrix.Set(Gf.Matrix4d(1).SetRotate(Gf.Rotation(Gf.Vec3d(0, 0, 1), 90)), 4)
+
+    make_stage(path, change=change)
+    with pytest.raises(ValueError, match=r"Scaled.*USD body .* at time 2"):
+        load_tree(path)
+
+
+def test_inherited_scale_through_referenced_layer(tmp_path):
+    asset = tmp_path / "asset.usda"
+    make_stage(asset)
+    wrapper = tmp_path / "wrapped.usda"
+    stage = Usd.Stage.CreateNew(str(wrapper))
+    UsdGeom.SetStageMetersPerUnit(stage, 0.01)
+    root = UsdGeom.Xform.Define(stage, "/Scene")
+    stage.DefinePrim("/Scene/Robot").GetReferences().AddReference("asset.usda")
+    op = root.AddScaleOp()
+    op.Set(Gf.Vec3f(1))
+    op.Set(Gf.Vec3f(0.5), 3.5)
+    stage.GetRootLayer().Save()
+    with pytest.raises(ValueError, match=r"Scaled.*USD body /Scene/Robot/.* at time 3.5"):
+        audit(asset, wrapper)
